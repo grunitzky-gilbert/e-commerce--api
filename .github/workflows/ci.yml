@@ -1,0 +1,66 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1️⃣ Checkout code
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2️⃣ Set up Node.js
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      # 3️⃣ Install dependencies
+      - name: Install dependencies
+        run: npm ci
+
+      # 4️⃣ Run ESLint and Prettier
+      - name: Run ESLint
+        run: npm run lint
+      - name: Run Prettier
+        run: npx prettier --check .
+
+      # 5️⃣ Run tests (skip if none)
+      - name: Run tests
+        run: echo "No tests yet, skipping."
+
+      # 6️⃣ Build API container (validate Docker)
+      - name: Build Docker image
+        run: docker build -t e-commerce-api .
+
+      # 7️⃣ Start API container for testing
+      - name: Start API container
+        run: docker compose --profile local -f docker-compose.yml up -d --build api
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+
+      # 8️⃣ Wait for container to be ready
+      - name: Wait for API container
+        run: |
+          echo "Waiting for API container..."
+          sleep 10
+          docker logs e-commerce-api
+
+      # 9️⃣ Check running containers (debug info)
+      - name: Check running containers
+        run: docker ps -a
+
+      # 🔟 Tear down containers after CI
+      - name: Stop and clean up
+        if: always()
+        run: docker compose down

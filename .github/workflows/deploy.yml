@@ -1,0 +1,41 @@
+name: Deploy to Oracle VM
+
+on:
+  push:
+    branches: [main] # Only deploy when you push to main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.REMOTE_HOST }}
+          username: ${{ secrets.REMOTE_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            # 1. Setup Environment
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+            nvm use 22
+
+            # 2. Navigate and Sync
+            cd ~/e-commerce-api
+
+            # Use fetch and reset instead of pull to overwrite any local changes/conflicts
+            git fetch origin main
+            git reset --hard origin/main
+
+            # 3. Clean Install and Restart
+            npm install --omit=dev
+
+            # Restart or Start
+            pm2 restart e-commerce-api || pm2 start src/server.js --name "e-commerce-api"
+
+            # Optional: Save PM2 list to persist across VM reboots
+            pm2 save
