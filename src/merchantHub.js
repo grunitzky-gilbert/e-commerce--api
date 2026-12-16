@@ -53,7 +53,6 @@ const autoApproveAgentCommissions = require('./route/autoApproveAgentCommissions
 const autoApprovePayment = require('./route/autoApprovePayment');
 const visitorRecord = require('./route/visitorRecord');
 const updateTransaction = require('./route/updateTransactionId');
-const addReview = require('./route/addReview');
 const withdrawalRoutes = require('./route/withdrawalRoutes');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -328,8 +327,6 @@ merchantHub.use('/bookings', require('./route/bookingPayment'));
 //merchantHub.use('/subscription', subscriptionRoutes);
 //update transaction id
 merchantHub.use('/updateOrId', updateTransaction);
-//addReview
-merchantHub.use('/review', addReview);
 merchantHub.use('/payout', payout);
 merchantHub.use('/note', notify);
 
